@@ -1,13 +1,18 @@
 # claude-tribe
 
-Run several Claude Code accounts on one Mac as a team: one **primary** account
-that orchestrates, any number of **worker** accounts that take delegated work,
-all sharing the same memory, skills, handoff notes and MCP servers, with live
-usage for every account in one place.
+Use several Claude Code accounts, each with its own subscription quota, on one
+Mac from a single config file. `tribe` gives every account its own launcher and
+Zed agent, keeps the secondary (**worker**) profiles in sync with your main
+(**primary**) one, so they see the same `CLAUDE.md`, skills, project memory and
+MCP servers, and shows the live 5-hour and 7-day usage of every account.
 
-`tribe` is a single stdlib-only Python CLI driven by one config file. It replaces
-the usual pile of per-account launcher scripts, profile copies and usage
-monitors, and never touches OAuth tokens.
+`tribe` does not move work between accounts by itself. To let a session on one
+account hand a task to another account, add the
+[`claude-delegate`](https://github.com/Leen15/leen15-claude-marketplace#claude-delegate)
+plugin: tribe provides the launchers, the profile wiring and the safety guards it
+relies on (see [Delegating work to another account](#delegating-work-to-another-account)).
+
+`tribe` is a single stdlib-only Python CLI. It never touches OAuth tokens.
 
 ## Features
 
@@ -23,8 +28,9 @@ monitors, and never touches OAuth tokens.
     read-only Keychain token and 429 backoff;
   - shown in a `[quota]` line on every prompt, a SwiftBar menu bar card, CodexBar
     and a loopback JSON endpoint.
-- **Safe delegation**: hard guards in the launcher stop self-delegation,
-  workers calling the primary, and delegation chains.
+- **Delegation support** (with `claude-delegate`): each profile gets a default
+  delegation target, and the launcher refuses self-delegation, workers calling
+  the primary, and delegation chains.
 - **Zed integration**: agent entries, keybindings and a thread opener
   (`zed-thread`) that can open a thread on a given account and submit a message.
 - **Idempotent install**: symlinks, LaunchAgent and integration files; reruns are
@@ -120,19 +126,47 @@ Integrations per account (`[account.integrations]`):
 | `tribe zed-thread [-a alias] [-w title] [-s] [-l] [msg]` | open a Zed agent thread, optionally submit `msg` |
 | `tribe install [--check\|--dry-run] [--uninstall] [--only M]` | install, verify or remove |
 
-## Delegation between accounts
+## Delegating work to another account
 
-Delegation itself is done by a plugin such as `claude-delegate`, which runs
-`$CLAUDE_DELEGATE_BIN -p …`. Tribe provides the launchers, a safe default for
-`CLAUDE_DELEGATE_BIN` in each profile (the first worker other than the current
-account) and the usage data to pick a target: you choose the account per task;
-with two or more workers the `[quota]` line marks the least loaded one.
+Delegation is done by the
+[`claude-delegate`](https://github.com/Leen15/leen15-claude-marketplace#claude-delegate)
+plugin. In a session on the primary account you run
+`/claude-delegate <task>`: Claude writes a self-contained prompt, runs it on a
+worker account in the background (`claude-<alias> -p …`, headless, with the
+worker's own quota), then reads back only the worker's final message and the
+`git diff`, and reviews the result. The worker never commits, pushes, asks
+questions or delegates again.
 
-Guards enforced by `tribe run` for headless (`-p`) launches:
+Setup:
+
+1. Install the plugin in the primary profile (inside Claude Code):
+
+   ```
+   /plugin marketplace add Leen15/leen15-claude-marketplace
+   /plugin install claude-delegate@leen15-claude-marketplace
+   ```
+
+2. Run `tribe sync`. It sets `CLAUDE_DELEGATE_BIN` in the primary's
+   `settings.json` to the first worker's launcher (`~/.local/bin/claude-<alias>`),
+   so the plugin knows which account to use. With two or more workers, `sync`
+   also enables the plugin in each worker, pointing at the first *other* worker.
+3. Restart the primary's Claude Code sessions so they pick up the new `env`.
+
+Choosing the account: the default is the first worker. To use another one for a
+task, tell Claude which account to use (it then runs the plugin with
+`CLAUDE_DELEGATE_BIN=~/.local/bin/claude-<alias>`). With two or more workers the
+`[quota]` line marks the least loaded one, so Claude can suggest it; it never
+picks on its own.
+
+Guards enforced by `tribe run` on every headless (`-p`) launch, whatever starts
+it:
 
 - an account never launches itself;
 - a worker cannot launch the primary unless `TRIBE_ALLOW_PRIMARY=1` is set;
 - a delegated run (`TRIBE_DELEGATED=1`) cannot delegate again.
+
+Delegated runs also update the worker's usage live (`tap`), so the `[quota]`
+line reflects them without extra API calls.
 
 ## Zed
 
