@@ -1,0 +1,1 @@
+{"session_id":"x","model":{"id":"claude-opus-5-5","display_name":"Opus"},"rate_limits":{"five_hour":{"used_percentage":12.4,"resets_at":1900000000},"seven_day":{"used_percentage":55,"resets_at":1900300000}}}

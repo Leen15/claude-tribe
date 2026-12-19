@@ -1,0 +1,4 @@
+{"type":"system","subtype":"init","session_id":"00000000-0000-0000-0000-000000000000"}
+{"type":"assistant","message":{"content":[{"type":"text","text":"hello"}]}}
+{"type":"rate_limit_event","rate_limit_info":{"status":"allowed","resetsAt":1900000000,"rateLimitType":"five_hour","unifiedWindows":{"five_hour":{"utilization":0.42,"resetsAt":1900000000,"status":"allowed"},"seven_day":{"utilization":0.17,"resetsAt":1900300000,"status":"allowed"}}}}
+{"type":"result","subtype":"success","result":"hello"}

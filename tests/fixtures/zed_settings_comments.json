@@ -1,0 +1,7 @@
+// Zed settings
+{
+  "theme": "One Dark",
+  "agent_servers": {
+    "Other Agent": {"type": "custom", "command": "/bin/other"},
+  },
+}

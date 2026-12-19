@@ -1,0 +1,11 @@
+{
+  "env": {"SHARED_VAR": "1", "CLAUDE_DELEGATE_BIN": "/somewhere/claude-worker1"},
+  "permissions": {"defaultMode": "bypassPermissions"},
+  "enabledPlugins": {"handoff@example-marketplace": true, "claude-delegate@example-marketplace": true, "other@example-marketplace": true},
+  "hooks": {
+    "UserPromptSubmit": [{"hooks": [{"type": "command", "command": "~/.local/bin/claude-quota-line", "timeout": 10}]}],
+    "Stop": [{"hooks": [{"type": "command", "command": "echo stop"}]}]
+  },
+  "remoteControlAtStartup": true,
+  "theme": "dark"
+}

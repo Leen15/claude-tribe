@@ -1,0 +1,67 @@
+# Example claude-tribe config. Copy to ~/.config/claude-tribe/accounts.toml
+# (or point TRIBE_CONFIG at it) and adapt. The real file is never committed.
+
+[tribe]
+bin_dir   = "~/.local/bin"            # where the claude-<alias> symlinks go
+cache_dir = "~/.cache/claude-tribe"   # snapshots, usage cache, lock files
+# claude_bin = "~/.local/bin/claude"  # Claude Code binary used by run/acp/tap
+
+[tribe.serve]
+port = 47821                  # loopback only (127.0.0.1)
+
+[tribe.usage]
+ttl = 300                     # seconds between API polls per account
+force_floor = 120             # minimum seconds between forced refreshes
+
+# Exactly one account must have role = "primary".
+[[account]]
+alias      = "main"
+config_dir = "~/.claude-main"
+role       = "primary"
+label      = "Main"
+
+  [account.zed]
+  agent_name = "Claude Agent"         # key in Zed agent_servers
+  keybinding = "ctrl-alt-1"
+
+  [account.integrations]
+  zed = true
+  codexbar = true
+  quota_line = true                   # UserPromptSubmit hook in this profile
+  tap = true                          # live usage while running under Zed
+  swiftbar = false
+
+# Workers: 0..N.
+[[account]]
+alias      = "worker1"
+config_dir = "~/.claude-work"
+role       = "worker"
+bin        = "claude-work"            # optional legacy launcher name, extra symlink
+label      = "Worker 1"
+
+  [account.sync]
+  from    = "main"                    # profile to mirror (default: the primary)
+  plugins = ["handoff@example-marketplace"]
+  # share = ["CLAUDE.md", "handoff", "skills", "projects"]   # default
+
+  [account.zed]
+  agent_name = "Claude Agent (Worker 1)"
+  keybinding = "ctrl-alt-2"
+
+  [account.integrations]
+  zed = true
+  codexbar = true
+  swiftbar = true
+  statusline = true
+  tap = true
+
+[[account]]
+alias      = "worker2"
+config_dir = "~/.claude-work2"
+role       = "worker"
+label      = "Worker 2"
+
+  [account.integrations]
+  codexbar = true
+  statusline = true
+  tap = true

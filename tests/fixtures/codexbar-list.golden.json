@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "activeAccountNumber": 1,
+  "accounts": [
+    {
+      "number": 1,
+      "email": "main@example.com",
+      "organizationName": "Example Org",
+      "organizationUuid": "00000000-0000-0000-0000-000000000001",
+      "isOrganization": true,
+      "active": true,
+      "usageStatus": "ok",
+      "usage": {
+        "fiveHour": {"pct": 11, "resetsAt": "2030-03-17T15:20:00+00:00", "countdown": "4h 26m", "clock": "16:20"},
+        "sevenDay": {"pct": 53, "resetsAt": "2030-03-19T23:00:00+00:00", "countdown": "2d 12h", "clock": "Mar 20 00:00",
+                     "expectedPct": 64.1, "aheadOfPace": false, "projectedExhaustionAt": "2030-03-21T10:13:57Z", "willLastToReset": true}
+      },
+      "alias": "main",
+      "usageFetchedAt": "2030-03-17T10:42:47Z",
+      "usageAgeSeconds": 621.1
+    },
+    {
+      "number": 2,
+      "email": "worker@example.com",
+      "organizationName": "Example Org",
+      "organizationUuid": "00000000-0000-0000-0000-000000000002",
+      "isOrganization": true,
+      "active": false,
+      "usageStatus": "ok",
+      "usage": {
+        "fiveHour": {"pct": 6, "resetsAt": "2030-03-17T15:50:00+00:00", "countdown": "4h 56m", "clock": "16:50"},
+        "sevenDay": {"pct": 21, "resetsAt": "2030-03-18T03:00:00+00:00", "countdown": "16h 6m", "clock": "Mar 18 04:00",
+                     "expectedPct": 90.4, "aheadOfPace": false, "projectedExhaustionAt": "2030-04-09T06:15:00Z", "willLastToReset": true}
+      },
+      "alias": "worker1",
+      "usageFetchedAt": "2030-03-17T10:52:57Z",
+      "usageAgeSeconds": 11.8
+    }
+  ],
+  "supportsAccountSwitching": false
+}

@@ -1,0 +1,9 @@
+{
+  "env": {"WORKER_ONLY_VAR": "w"},
+  "theme": "light",
+  "inputNeededNotifEnabled": true,
+  "profileOnlyNested": {"a": 1},
+  "remoteControlAtStartup": true,
+  "statusLine": {"type": "command", "command": "/old/statusline"},
+  "enabledPlugins": {"something@else": true}
+}
