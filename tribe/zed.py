@@ -91,21 +91,77 @@ def osascript(*lines, args=()):
     return subprocess.run(cmd + list(args), capture_output=True, text=True)
 
 
+# argv: mode ("find" | "list"), window-title filter.
+# Zed sometimes stops exposing its windows as AXWindow elements (its AXWindows list holds an
+# AXApplication element titled "Zed"), so `windows` of System Events comes back empty. The
+# Window menu still lists every open window by title, so it is used as a fallback: its window
+# entries are the items after the last separator, and clicking one brings that window forward.
 FIND_WINDOW = """on run argv
-  set filterText to item 1 of argv
+  set mode to item 1 of argv
+  set filterText to item 2 of argv
   tell application "System Events" to tell process "Zed"
-    repeat with w in windows
-      if filterText is "" then
-        if value of attribute "AXMain" of w is true then return name of w
-      else if name of w contains filterText then
-        perform action "AXRaise" of w
-        return name of w
+    if mode is "list" then
+      if (count of windows) > 0 then return my joinLines(name of every window)
+    else
+      repeat with w in windows
+        if filterText is "" then
+          if value of attribute "AXMain" of w is true then return name of w
+        else if name of w contains filterText then
+          perform action "AXRaise" of w
+          return name of w
+        end if
+      end repeat
+      if filterText is "" and (count of windows) > 0 then return name of window 1
+    end if
+    set winItems to {}
+    repeat with m in menu items of menu 1 of menu bar item "Window" of menu bar 1
+      if name of m is missing value then
+        set winItems to {}
+      else
+        set end of winItems to contents of m
       end if
     end repeat
-    if filterText is "" and (count of windows) > 0 then return name of window 1
+    if mode is "list" then
+      set names to {}
+      repeat with m in winItems
+        set end of names to name of m
+      end repeat
+      return my joinLines(names)
+    end if
+    if winItems is {} then return ""
+    if filterText is "" then
+      repeat with m in winItems
+        try
+          set mark to value of attribute "AXMenuItemMarkChar" of m
+          if mark is not missing value and mark is not "" then return name of m
+        end try
+      end repeat
+      return name of item 1 of winItems
+    end if
+    repeat with m in winItems
+      if name of m contains filterText then
+        click m
+        return name of m
+      end if
+    end repeat
   end tell
   return ""
-end run"""
+end run
+
+on joinLines(theList)
+  set AppleScript's text item delimiters to linefeed
+  return theList as text
+end joinLines"""
+
+
+def window_script(mode: str, filter_text: str = "") -> subprocess.CompletedProcess:
+    return subprocess.run(["osascript", "-", mode, filter_text], input=FIND_WINDOW,
+                          capture_output=True, text=True)
+
+
+def report_osascript_error(r: subprocess.CompletedProcess) -> None:
+    if r.returncode != 0:
+        print(f"zed-thread: osascript failed (exit {r.returncode}): {r.stderr.strip()}", file=sys.stderr)
 
 
 def parse_args(args: list):
@@ -152,9 +208,13 @@ def cmd_zed_thread(cfg: Config, args: list) -> int:
 
     if opts["l"]:
         activate()
-        r = osascript("set AppleScript's text item delimiters to linefeed",
-                      'tell application "System Events" to tell process "Zed" to return (name of every window) as text')
-        print(r.stdout.rstrip())
+        r = window_script("list")
+        report_osascript_error(r)
+        names = r.stdout.strip()
+        if not names:
+            print("zed-thread: no Zed window found", file=sys.stderr)
+            return 1
+        print(names)
         return 0
     if rest:
         message = " ".join(rest)
@@ -167,8 +227,11 @@ def cmd_zed_thread(cfg: Config, args: list) -> int:
         print("zed-thread: Zed is not running", file=sys.stderr)
         return 1
     activate()
-    find = lambda: subprocess.run(["osascript", "-", opts["w"]], input=FIND_WINDOW,  # noqa: E731
-                                  capture_output=True, text=True).stdout.strip()
+    def find() -> str:
+        r = window_script("find", opts["w"])
+        report_osascript_error(r)
+        return r.stdout.strip()
+
     title = find()
     if not title:
         time.sleep(1)  # the Space switch triggered by activate can take a moment
