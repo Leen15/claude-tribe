@@ -8,7 +8,7 @@ import signal
 import subprocess
 import sys
 
-from . import snapshot
+from . import inbox, snapshot
 from .config import TAP_SHIM, Config
 
 ZED_REGISTRY = "~/Library/Application Support/Zed/external_agents/registry/claude-acp"
@@ -123,7 +123,8 @@ def cmd_tap(args: list, env=None) -> int:
             out_file = None
     if "stream-json" not in args or not out_file:
         os.execv(real, [real] + args)  # nothing to tap: no overhead, no buffering
-    return tap_stream(real, args, out_file, None)
+    box = inbox.inbox_dir(out_file) if inbox.wants_inbox(args) else None
+    return tap_stream(real, args, out_file, None, box)
 
 
 def pump(fd: int, out, on_line) -> bool:
@@ -151,12 +152,20 @@ def pump(fd: int, out, on_line) -> bool:
             pending = b""
 
 
-def tap_stream(real: str, args: list, out_file: str, env) -> int:
-    child = subprocess.Popen([real] + args, stdout=subprocess.PIPE, env=env)  # stdin/stderr inherited
+def tap_stream(real: str, args: list, out_file: str, env, inbox_dir: str | None = None) -> int:
+    # stdin/stderr are inherited, except stdin of a new session with an inbox
+    child = subprocess.Popen([real] + args, stdout=subprocess.PIPE, env=env,
+                             stdin=subprocess.PIPE if inbox_dir else None)
     for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
         signal.signal(sig, lambda s, _f: child.send_signal(s))
+    box = None
+    if inbox_dir:
+        box = inbox.Inbox(inbox_dir, child.stdin, inbox.flag_value(args, "--session-id"))
+        box.start()
     ok = pump(child.stdout.fileno(), sys.stdout.buffer, lambda ln: snapshot.store_event_line(ln, out_file))
     if not ok:
         child.terminate()
     rc = child.wait()
+    if box:
+        box.cleanup()
     return 128 - rc if rc < 0 else rc

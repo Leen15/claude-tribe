@@ -199,6 +199,20 @@ agent's adapter restarts (Zed restart, or "Reload Agent" after the adapter
 exited). `zed-thread` uses System Events, so the calling app needs Accessibility
 permission.
 
+`zed-thread -s` prints "message submitted" and exits 0 only after finding the
+message in the new session's transcript; otherwise it prints an error and exits
+non-zero (so also when the thread is not a Claude one). With the screen locked it
+never sends keys. The message is handed to the new session through `tribe-tap`
+instead, which requires `tap` on that account. While locked the account cannot be
+chosen (Zed offers that only through a key): the thread opens on the last used
+account. If that is not the one given with `-a`, nothing is submitted and the
+command fails, leaving an empty thread.
+
+For this, a new session started through the tap accepts one message on a socket
+in `cache_dir/<alias>/inbox`, readable by your user only, until its first prompt
+or for 30 seconds at most. Any program running as your user could use it in that
+window.
+
 ## Usage monitoring
 
 - **`[quota]` line**: reads caches only, never triggers an API call, never blocks
